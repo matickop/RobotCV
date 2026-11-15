@@ -9,6 +9,7 @@ import threading
 import shutil
 import logger
 import ids
+import traceback
 
 
 stop_event = threading.Event()
@@ -226,6 +227,23 @@ def pobiranje_s_kamero():
             slika, score_match, top_coarse, top_full = cam.template_match_multiscale(show=False)
             log.camera(cmd_id=cid, method="template_match_multiscale", status="completed", level="INFO", extra={"session": session_cid, "step": "template_match", "matched_piece": slika, "match_score": score_match})
 
+            if gui is not None:
+                try:
+                    raw = cv2.imread(cam.template_path)
+                    if raw is not None:
+                        from PIL import Image as PILImage
+                        rgb = cv2.cvtColor(raw, cv2.COLOR_BGR2RGB)
+                        gui.update_image(PILImage.fromarray(rgb))
+                except Exception as e:
+                    print("VISION UPDATE ERROR:", e)
+                    traceback.print_exc()
+                
+                gui.update_match_panel(
+                    best_name=slika,
+                    best_score=score_match,
+                    top3=top_full[:3]
+                )
+
             # zapisem top 5 slik
             with open(ime, "a", encoding="utf8") as f:
                 f.write("coarse:" + ",".join([f"{k}={v:.6f}" for k, v in top_coarse]) + "\n")
@@ -322,6 +340,12 @@ def pobiranje_s_kamero():
                 np.save("zapolnjenost_paleta1.npy", zapolnjenost_paleta1)
                 log.event("file_saved", "INFO", f"Saved updated zapolnjenost_paleta1.npy after dropping piece with index {idx}", cmd_id=cid, extra={"session": session_cid})
 
+                if gui is not None:
+                    try:
+                        gui.set_piece_placed(idx)
+                    except Exception as e:
+                        print("VISION UPDATE ERROR (set_piece_placed):", e)
+
             elif np.all(zapolnjenost_paleta1[idx] == -1):
                 log.event("piece_already_picked", "WARNING", f"Piece with index {idx} at position [{i},{j}] has already been picked according to zapolnjenost_paleta1. Moving to safe position.", cmd_id=cid, extra={"session": session_cid})
                 path = [
@@ -354,7 +378,7 @@ def celoten_loop():
     log.event("program_start", "INFO", "Program started. Entering main loop.")
     stop_event.clear()
 
-    while True:
+    while not stop_event.is_set():
         if koscki_pobrani():
             cid = ids.new_id("shuffling")
             log.event("shuffling_start", "INFO", "Vsi koščki so pobrani, začenjam shufflanje...", cmd_id=cid)
@@ -426,8 +450,9 @@ def prepoznava_slik():
                         from PIL import Image as PILImage
                         rgb = cv2.cvtColor(raw, cv2.COLOR_BGR2RGB)
                         gui.update_image(PILImage.fromarray(rgb))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print("VISION UPDATE ERROR:", e)
+                    traceback.print_exc()
 
             log.camera(cmd_id=cid, method="template_match_multiscale", status="started", level="INFO", extra={"session": session_cid, "step": "template_match"})
             slika, score_match, top_coarse, top_full = cam.template_match_multiscale(show=False)
@@ -444,8 +469,9 @@ def prepoznava_slik():
                 try:
                     idx = int(slika.split(".")[0].split("_")[0])
                     gui.set_piece_placed(idx)
-                except Exception:
-                    pass
+                except Exception as e:
+                    print("ERROR setting piece placed:", e)
+                    traceback.print_exc()
 
             log.event("csv_write", "INFO", f"Template match score for piece [{i},{j}]: {score_match:.6f}", cmd_id=cid, extra={"session": session_cid, "matched_piece": slika, "match_score": score_match})
             with open(ime, "a", encoding="utf8") as f:
