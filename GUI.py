@@ -179,11 +179,13 @@ class RobotTouchGUI(ctk.CTk):
                 pil_c = Image.open(cp).resize((PIECE_PX, PIECE_PX))
                 self._piece_imgs[idx] = ImageTk.PhotoImage(pil_c)
             except Exception:
+                print(f"MANJKA barvna slika: {cp} -> {e}")
                 self._piece_imgs[idx] = None
             try:
                 pil_g = Image.open(gp).resize((PIECE_PX, PIECE_PX))
                 self._piece_imgs_grey[idx] = ImageTk.PhotoImage(pil_g)
             except Exception:
+                print(f"MANJKA siva slika: {gp} -> {e}")
                 self._piece_imgs_grey[idx] = None
 
     # ═══════════════════════════════════════════════════════════
@@ -564,9 +566,9 @@ class RobotTouchGUI(ctk.CTk):
     # ═══════════════════════════════════════════════════════════
     def update_image(self, pil_image):
         def do():
-            ctk_img = ctk.CTkImage(
+            self._current_ctk_img = ctk.CTkImage(
                 light_image=pil_image, dark_image=pil_image, size=(320, 380))
-            self.lbl_image.configure(image=ctk_img, text="")
+            self.lbl_image.configure(image=self._current_ctk_img, text="")
         self.after(0, do)
 
     def update_match_panel(self, best_name: str, best_score: float, top3: list):
@@ -591,6 +593,7 @@ class RobotTouchGUI(ctk.CTk):
     # LOGIKA
     # ═══════════════════════════════════════════════════════════
     def prekinitev_programa(self):
+        main.stop_event.set()
         self._popup_opozorilo("Prekinitev", "Klicana funkcija za prekinitev programa!")
 
     def pin_pad_pritisk(self, tipka):

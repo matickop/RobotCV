@@ -129,8 +129,8 @@ class MyCamera:
             # Nastavitev parametrov kamere
             self.cam.Width.SetValue(600)
             self.cam.Height.SetValue(600)
-            self.cam.OffsetX.SetValue(256) 
-            self.cam.OffsetY.SetValue(118)
+            self.cam.OffsetX.SetValue(286) 
+            self.cam.OffsetY.SetValue(166)
             iterations = 5
             for i in range(iterations):
                 print("tlele pride")
